@@ -46,7 +46,7 @@ svg text{font-family:inherit}
 <header class="bar"><h1>Journal</h1>
 <label class="row" style="display:flex"><select id="theme" aria-label="Theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
 <span id="note" class="chip a" hidden>Storage blocked: data will not persist</span>
-<div class="clk" id="clk" aria-label="Market sessions"></div></header>
+</header>
 <nav><a class="tab" href="#dashboard">Dashboard</a><a class="tab" href="#journal">Journal</a><a class="tab" href="#analytics">Analytics</a><a class="tab" href="#tools">Tools</a></nav>
 <main id="main"></main>
 <script>
@@ -173,11 +173,8 @@ document.addEventListener('input',e=>{const t=e.target,i=t.id||'';if(i.startsWit
  else if(i.startsWith('s_')){const v=parseFloat(t.value);if(!isNaN(v)&&v>=0){S.settings[i.slice(2)]=v;save()}}
  else if(i=='plan'){S.plans[dk(new Date())]=t.value;save()}
  else if(i=='q'||i=='fs'||i=='fo'){F.q=$('#q').value;F.sym=$('#fs').value;F.o=$('#fo').value;F.lim=15;$('#tb').innerHTML=tbl()}});
-/* ---------- sessions clock ---------- */
-const Z=[['Tokyo','Asia/Tokyo',540,930],['London','Europe/London',480,990],['New York','America/New_York',570,960]];
-function clocks(){$('#clk').innerHTML=Z.map(([n,z,o,c])=>{const p={};new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);const m=+p.hour*60+ +p.minute,op=!['Sat','Sun'].includes(p.weekday)&&m>=o&&m<c;return`<span class="chip ${op?'on':''}"><b>${n}</b> <span class="num">${p.hour}:${p.minute}</span> ${op?'open':'closed'}</span>`}).join('')}
 /* ---------- boot ---------- */
 load();document.documentElement.dataset.theme=S.theme;$('#theme').value=S.theme;$('#note').hidden=storeOK;
 $('#theme').onchange=e=>{S.theme=e.target.value;document.documentElement.dataset.theme=S.theme;save();render()};
-addEventListener('hashchange',render);clocks();setInterval(clocks,1000);render();
+addEventListener('hashchange',render);render();
 </script></body></html>
