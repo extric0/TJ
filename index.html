@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scalp Journal</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root,[data-theme=dark]{--bg:#0a0a0b;--card:#111113;--ink:#f2f2f3;--mut:#85858f;--line:#222226;--acc:#f2f2f3;--on:#0a0a0b;--g:#34d399;--r:#f87171;--a:#fbbf24;--fld:#0a0a0b}
+[data-theme=light]{--bg:#f6f6f7;--card:#fff;--ink:#111113;--mut:#6b6b76;--line:#e6e6ea;--acc:#111113;--on:#fff;--g:#059669;--r:#dc2626;--a:#b45309;--fld:#fff}
+*{box-sizing:border-box;scrollbar-color:var(--line) transparent}
+[hidden]{display:none!important}
+html{color-scheme:dark}[data-theme=light]{color-scheme:light}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+h1,h2{margin:0;font-weight:600}h1{font-size:17px}h2{font-size:15px;margin-bottom:14px}
+.bar{position:sticky;top:0;z-index:9;background:var(--bg);border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:10px 16px}
+.bar select{width:auto;min-height:36px;padding:6px 10px}
+.clk{display:flex;gap:16px;overflow-x:auto;flex:1 1 100%;order:3}
+@media(min-width:800px){.clk{flex:1 1 auto;order:0;justify-content:flex-end}}
+.chip{font-size:12px;color:var(--mut);white-space:nowrap}.chip.on{color:var(--ink)}.chip.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--g);margin-right:6px}
+nav{display:flex;gap:20px;padding:0 16px;overflow-x:auto;max-width:1100px;margin:0 auto}
+.tab{padding:14px 0;color:var(--mut);text-decoration:none;border-bottom:2px solid transparent;font-weight:500}
+.tab[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+main{max-width:1100px;margin:0 auto;padding:8px 16px 48px;display:grid;gap:16px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.tiles{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0}
+.k{color:var(--mut);font-size:12px}.v{font-size:22px;font-weight:600;margin:2px 0}
+.g{color:var(--g)}.r{color:var(--r)}.a{color:var(--a)}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--fld);border:1px solid var(--line);border-radius:8px;padding:12px 14px;min-height:46px;width:100%;min-width:0}
+textarea{resize:vertical;min-height:96px}input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0}
+button{font:inherit;font-weight:500;color:var(--ink);background:transparent;border:1px solid var(--line);border-radius:8px;padding:10px 16px;cursor:pointer}
+button:hover{border-color:var(--mut)}button.p{background:var(--ink);color:var(--on);border-color:var(--ink)}button.d{border-color:var(--r);color:var(--r)}
+table{border-collapse:collapse;width:100%}th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}
+th{color:var(--mut);font-weight:500;font-size:12px}tr:last-child td{border-bottom:0}
+.scroll{overflow-x:auto}
+.form{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
+label{display:grid;gap:6px;font-size:13px;color:var(--mut)}.full{grid-column:1/-1}
+.msg{padding:10px 14px;border-radius:8px;border:1px solid var(--line);color:var(--mut)}.msg.bad{border-color:var(--r);color:var(--r)}.msg.ok{border-color:var(--g);color:var(--g)}
+.gb{margin-bottom:16px}.trk{height:6px;background:var(--line);border-radius:3px;overflow:hidden;margin-top:6px}.trk i{display:block;height:100%}
+.cal{display:grid;grid-template-rows:repeat(7,1fr);grid-auto-flow:column;gap:3px}
+.cal i{aspect-ratio:1;min-width:14px;border-radius:3px;background:var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+svg text{font-family:inherit}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<header class="bar"><h1>Journal</h1>
+<label class="row" style="display:flex"><select id="theme" aria-label="Theme"><option value="dark">Dark</option><option value="light">Light</option></select></label>
+<span id="note" class="chip a" hidden>Storage blocked: data will not persist</span>
+<div class="clk" id="clk" aria-label="Market sessions"></div></header>
+<nav><a class="tab" href="#dashboard">Dashboard</a><a class="tab" href="#journal">Journal</a><a class="tab" href="#analytics">Analytics</a><a class="tab" href="#tools">Tools</a></nav>
+<main id="main"></main>
+<script>
+"use strict";
+const $=(q,e=document)=>e.querySelector(q),$$=(q,e=document)=>[...e.querySelectorAll(q)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='scalpjournal.v1',DEF={bal:10000,risk:1,lev:10,maker:.02,taker:.05,dl:5,dd:10,pt:10};
+let S={trades:[],settings:{...DEF},checks:{},plans:{},theme:'dark'},storeOK=true,tab='dashboard',edit=null,pend=null,F={q:'',sym:'',o:'',lim:15},toolMsg='';
+const uid=()=>Math.random().toString(36).slice(2,9);
+const dk=d=>{d=new Date(d);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const nowL=()=>new Date(Date.now()-new Date().getTimezoneOffset()*6e4).toISOString().slice(0,16);
+const money=v=>(v<0?'-':'')+'$'+Math.abs(v).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+const cls=v=>v>0?'g':v<0?'r':'';
+/* ---------- storage ---------- */
+function load(){let j=null;try{j=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){storeOK=false}
+ if(j&&typeof j=='object')S={...S,...j,settings:{...DEF,...j.settings}};else S.trades=seed();if(S.theme!='light')S.theme='dark'}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){storeOK=false}$('#note').hidden=storeOK}
+/* ---------- pure maths ---------- */
+const fr=(type,s)=>(type=='maker'?s.maker:s.taker)/100;
+const calc=(t,s)=>{const d=t.side=='long'?1:-1,g=(t.exit-t.entry)*t.qty*d,f=t.entry*t.qty*fr(t.eo,s)+t.exit*t.qty*fr(t.xo,s),risk=Math.abs(t.entry-t.stop)*t.qty;return{gross:g,fees:f,net:g-f,risk,r:risk?(g-f)/risk:0,notional:t.entry*t.qty,lev:t.entry*t.qty/s.bal,riskPct:risk/s.bal*100}};
+function sizing(i,s){const d=i.e>i.st?1:-1,fe=fr(i.eo,s),fx=fr(i.xo,s),ra=i.bal*i.rp/100,per=Math.abs(i.e-i.st)+i.e*fe+i.st*fx;let q=ra/per,red=false;const raw=q,cap=i.ml*i.bal/i.e;if(q>cap){q=cap;red=true}
+ const T=n=>d>0?(n*per+i.e*(1+fe))/(1-fx):(i.e*(1-fe)-n*per)/(1+fx);
+ return{side:d>0?'LONG':'SHORT',q,raw,red,notional:q*i.e,lev:q*i.e/i.bal,maxLoss:q*per,dist:Math.abs(i.e-i.st)/i.e*100,fees:q*(i.e*fe+i.st*fx),be:d>0?i.e*(1+fe)/(1-fx):i.e*(1-fe)/(1+fx),t:[1,2,3].map(T),rr:i.tg?Math.abs(i.tg-i.e)/Math.abs(i.e-i.st):null}}
+function validate(t){const e=[];['entry','stop','exit','qty'].forEach(k=>{if(!(t[k]>0))e.push(k+' must be a positive number')});if(!t.time||isNaN(new Date(t.time)))e.push('entry time is required');
+ if(t.entry>0&&t.stop>0){if(t.side=='long'&&t.stop>=t.entry)e.push('for a long the stop must be below entry');if(t.side=='short'&&t.stop<=t.entry)e.push('for a short the stop must be above entry')}return e}
+const sorted=()=>[...S.trades].sort((a,b)=>a.time<b.time?-1:1);
+function stats(){const T=sorted().map(t=>({...t,...calc(t,S.settings)})),b=S.settings.bal;let e=b,pk=b,mdd=0,cur=[{e:b,t:null}],gw=0,gl=0,w=0,l=0,fees=0,gross=0,st=0,bw=0,wl=0;
+ T.forEach(t=>{e+=t.net;pk=Math.max(pk,e);mdd=Math.max(mdd,(pk-e)/pk*100);cur.push({e,t:t.time});fees+=t.fees;gross+=t.gross;if(t.net>0){w++;gw+=t.net}else{l++;gl-=t.net}st=t.net>0?(st>0?st+1:1):(st<0?st-1:-1);bw=Math.max(bw,st);wl=Math.min(wl,st)});
+ const n=T.length;return{T,n,eq:e,pk,mdd,cur,net:e-b,w,l,wr:n?w/n*100:0,pf:gl?gw/gl:null,exp:n?T.reduce((a,t)=>a+t.r,0)/n:0,aw:w?gw/w:0,al:l?gl/l:0,fees,gross,st,bw,wl}}
+/* ---------- example data (seeded) ---------- */
+function seed(){let a=20260101;const rnd=()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const P={BTCUSDT:77000,ETHUSDT:3400,SOLUSDT:180,BNBUSDT:620,XRPUSDT:2.4,DOGEUSDT:.32},sy=Object.keys(P),pk=x=>x[Math.floor(rnd()*x.length)],pr=v=>+v.toPrecision(6),o=[];
+ for(let i=0;i<40;i++){const d=new Date(Date.now()-(40-i)*86400000*.9);d.setHours(Math.floor(rnd()*24),Math.floor(rnd()*60),0,0);
+  const sym=pk(sy),en=P[sym]*(1+(rnd()-.5)*.02),sd=en*(.001+rnd()*.002),dir=rnd()<.55?1:-1,win=rnd()<.53,R=win?.6+rnd()*2.2:-(.5+rnd()*.6),mis=!win&&rnd()<.5?pk(MIS.slice(1)):'None';
+  o.push({id:'ex'+i,ex:true,time:new Date(d-d.getTimezoneOffset()*6e4).toISOString().slice(0,16),sym,side:dir>0?'long':'short',entry:pr(en),stop:pr(en-dir*sd),exit:pr(en+dir*R*sd),qty:+(100/sd).toPrecision(3),eo:rnd()<.4?'maker':'taker',xo:rnd()<.3?'maker':'taker',setup:pk(SET),emo:win?pk(['Calm','Confident','Calm']):pk(EMO),mis,grade:R>1.5?'A':R>0?'B':mis=='None'?'C':'D',notes:'EXAMPLE trade'})}return o}
+/* ---------- constants ---------- */
+const EMO=['Calm','Confident','Bored','Anxious','FOMO','Revenge'],MIS=['None','Moved stop','Early exit','Oversized','Chased entry','Broke plan'],SYM=['BTCUSDT','ETHUSDT','SOLUSDT','BNBUSDT','XRPUSDT','DOGEUSDT'],SET=['Liquidity sweep','Breakout retest','VWAP reclaim','Range fade','News spike fade'],GR=['A','B','C','D','E','F'];
+const CHK=['Bias checked','Setup is in my playbook','Stop placed before entry','Risk within limit','No revenge or FOMO','Inside daily loss limit'];
+const opts=(a,sel)=>a.map(x=>`<option${x==sel?' selected':''}>${x}</option>`).join('');
+/* ---------- charts ---------- */
+function bars(lb,v,cs){const mx=Math.max(1e-9,...v.map(Math.abs)),w=600,h=150,bw=w/v.length;
+ return `<svg viewBox="0 0 ${w} ${h+16}" width="100%" role="img"><line x1="0" x2="${w}" y1="${h/2}" y2="${h/2}" stroke="var(--line)"/>`+v.map((x,i)=>{const bh=Math.abs(x)/mx*(h/2-4),pos=(cs?cs[i]:x)>=0;
+ return `<rect x="${i*bw+2}" y="${x>=0?h/2-bh:h/2}" width="${Math.max(1,bw-4)}" height="${bh}" fill="var(${pos?'--g':'--r'})"><title>${esc(lb[i])}: ${x.toFixed(2)}</title></rect>`+(lb.length<=12||i%3==0?`<text x="${i*bw+bw/2}" y="${h+12}" text-anchor="middle" font-size="10" fill="var(--mut)">${esc(lb[i])}</text>`:'')}).join('')+'</svg>'}
+function ring(label,val,lim,limit){const p=Math.min(1,Math.max(0,val/lim)),c=limit?(p<.6?'--g':p<.85?'--a':'--r'):'--ink';return `<div class="gb"><div class="row" style="justify-content:space-between"><span>${label}</span><span>${val.toFixed(2)}% of ${lim}%</span></div><div class="trk"><i style="width:${p*100}%;background:var(${c})"></i></div></div>`}
+function grp(T,f){const o={};T.forEach(t=>{const k=f(t);(o[k]=o[k]||[]).push(t)});return Object.entries(o).map(([k,a])=>({k,n:a.length,wr:a.filter(t=>t.net>0).length/a.length*100,net:a.reduce((x,t)=>x+t.net,0)})).sort((a,b)=>b.net-a.net)}
+function tblG(T,f){const rows=grp(T,f),mx=Math.max(1,...rows.map(r=>Math.abs(r.net)));return '<div class="scroll"><table><tr><th>Name</th><th>Trades</th><th>Win %</th><th>Net P&amp;L</th><th></th></tr>'+rows.map(r=>`<tr><td>${esc(r.k)}</td><td class="n">${r.n}</td><td class="n">${r.wr.toFixed(0)}%</td><td class="n ${cls(r.net)}">${money(r.net)}</td><td style="min-width:90px"><div style="height:8px;width:${Math.abs(r.net)/mx*100}%;background:var(${r.net>=0?'--g':'--r'})"></div></td></tr>`).join('')+'</table></div>'}
+/* ---------- views ---------- */
+const V={};
+const banner=()=>S.trades.some(t=>t.ex)?'<div class="msg">These are clearly labelled EXAMPLE trades so the charts are full. They vanish when you log your first real trade. <button data-a="clr">Clear examples</button></div>':'';
+V.dashboard=()=>{const k=stats(),s=S.settings,tile=(a,b,c,cl='')=>`<div class="card"><div class="k">${a}</div><div class="v ${cl}">${b}</div><div class="k">${c}</div></div>`;
+ const today=dk(new Date()),tn=k.T.filter(t=>dk(t.time)==today).reduce((x,t)=>x+t.net,0),dlUsed=Math.max(0,-tn)/s.bal*100,ddNow=(k.pk-k.eq)/k.pk*100,pt=Math.max(0,k.net/s.bal*100);
+ const pts=k.cur.map((c,i)=>[k.cur.length>1?i/(k.cur.length-1)*600:0,0,(c.t?c.t.slice(0,10):'Start')+' · '+money(c.e)]),es=k.cur.map(c=>c.e),mn=Math.min(...es),mx=Math.max(...es),rg=(mx-mn)||1;
+ pts.forEach((p,i)=>p[1]=190-(es[i]-mn)/rg*175);const line=pts.map(p=>p[0].toFixed(1)+','+p[1].toFixed(1)).join(' ');
+ /* heatmap: 12 weeks, Monday first */
+ const day={};k.T.forEach(t=>{const d=dk(t.time);day[d]=(day[d]||0)+t.net});const now=new Date(),st=new Date(now.getFullYear(),now.getMonth(),now.getDate()-(now.getDay()+6)%7-77),dm=Math.max(1,...Object.values(day).map(Math.abs));let cal='';
+ for(let i=0;i<84;i++){const d=new Date(st.getFullYear(),st.getMonth(),st.getDate()+i),key=dk(d),v=day[key];cal+=`<i title="${key}${v!==undefined?' '+money(v):''}" style="${d>now?'opacity:.3;':''}${v!==undefined?`background:color-mix(in srgb,var(${v>=0?'--g':'--r'}) ${20+Math.abs(v)/dm*80}%,transparent)`:''}"></i>`}
+ const last14=[...Array(14)].map((_,i)=>dk(new Date(Date.now()-i*864e5))),disc=last14.reduce((a,d)=>a+((S.checks[d]||[]).length/CHK.length),0)/14*100;
+ return banner()+`<div class="tiles">${tile('Net P&amp;L',money(k.net),(k.net/s.bal*100).toFixed(2)+'% of start',cls(k.net))}${tile('Win rate',k.wr.toFixed(1)+'%',k.w+'W / '+k.l+'L')}${tile('Profit factor',k.pf==null?'n/a':k.pf.toFixed(2),'gross win / gross loss')}${tile('Expectancy',k.exp.toFixed(2)+'R','avg R per trade',cls(k.exp))}${tile('Avg win / loss',money(k.aw)+' / '+money(-k.al),'payoff '+(k.al?(k.aw/k.al).toFixed(2):'n/a'))}${tile('Max drawdown',k.mdd.toFixed(2)+'%','peak to trough')}${tile('Fees paid',money(k.fees),(k.gross?(k.fees/Math.abs(k.gross)*100).toFixed(1):'0')+'% of gross P&amp;L')}${tile('Trades',k.n,'Equity '+money(k.eq))}</div>
+ <div class="card"><h2>Equity</h2><svg id="eq" viewBox="0 0 600 200" width="100%" data-p="${esc(JSON.stringify(pts.map(p=>[+p[0].toFixed(1),+p[1].toFixed(1),p[2]])))}" role="img" aria-label="Equity curve" style="touch-action:pan-y"><polygon points="0,200 ${line} 600,200" fill="var(--acc)" opacity=".06"/><polyline points="${line}" fill="none" stroke="var(--acc)" stroke-width="1.5" vector-effect="non-scaling-stroke"/><circle id="dot" r="3.5" fill="var(--acc)" style="display:none"/></svg><div id="tip" class="k" style="min-height:1.5em"></div></div>
+ <div class="grid"><div class="card"><h2>Limits</h2><div class="rings">${ring('Daily loss used',dlUsed,s.dl,1)}${ring('Drawdown from peak',ddNow,s.dd,1)}${ring('Profit target',pt,s.pt,0)}</div><p class="k">Limits are placeholders. Set your firm's real rules in Tools.</p></div>
+ <div class="card"><h2>Daily P&amp;L, last 12 weeks</h2><div class="cal">${cal}</div></div></div>
+ <div class="grid"><div class="card"><h2>Streaks</h2><p>Current streak: <b class="num ${cls(k.st)}">${k.st>0?k.st+' wins':k.st<0?-k.st+' losses':'none'}</b><br>Best win streak: <b class="num g">${k.bw}</b> · Worst loss streak: <b class="num r">${-k.wl}</b><br>Checklist discipline, 14 days: <b class="num">${disc.toFixed(0)}%</b></p></div>
+ <div class="card"><h2>Recent trades</h2><div class="scroll"><table>${k.T.slice(-5).reverse().map(t=>`<tr><td class="n">${t.time.slice(5,16).replace('T',' ')}</td><td>${esc(t.sym)}</td><td>${t.side}</td><td class="n ${cls(t.net)}">${money(t.net)}</td><td class="n">${t.r.toFixed(2)}R</td></tr>`).join('')||'<tr><td>No trades yet</td></tr>'}</table></div></div></div>`};
+const fld=(id,l,h,c='')=>`<label class="${c}">${l}${h}</label>`,inp=(id,t='number')=>`<input id="f_${id}" type="${t}" ${t=='number'?'step="any" inputmode="decimal"':''}>`,sel=(id,a)=>`<select id="f_${id}">${opts(a)}</select>`;
+V.journal=()=>{const syms=[...new Set(S.trades.map(t=>t.sym))].sort();
+ return banner()+`<div class="card"><h2>New trade</h2><div class="form">${fld('time','Entry time',inp('time','datetime-local'))}${fld('sym','Symbol',`<input id="f_sym" list="symL" value="BTCUSDT"><datalist id="symL">${opts(SYM)}</datalist>`)}${fld('side','Side',sel('side',['long','short']))}${fld('entry','Entry',inp('entry'))}${fld('stop','Stop',inp('stop'))}${fld('exit','Exit',inp('exit'))}${fld('qty','Quantity',inp('qty'))}${fld('eo','Entry order',sel('eo',['taker','maker']))}${fld('xo','Exit order',sel('xo',['taker','maker']))}${fld('setup','Setup',`<input id="f_setup" list="setL"><datalist id="setL">${opts(SET)}</datalist>`)}${fld('emo','Emotion',sel('emo',EMO))}${fld('mis','Mistake',sel('mis',MIS))}${fld('grade','Grade',sel('grade',GR))}${fld('notes','Notes','<textarea id="f_notes" rows="3"></textarea>','full')}</div>
+ <div id="pv" class="row" style="gap:28px;margin:20px 0"></div><div id="jm" class="msg" hidden></div><div class="row"><button class="p" data-a="save" id="sv">Save trade</button><button data-a="reset">Reset</button></div></div>
+ <div class="card"><h2>Trades</h2><div class="form" style="margin-bottom:8px"><input id="q" placeholder="Search symbol, setup, notes" aria-label="Search"><select id="fs" aria-label="Symbol filter"><option value="">All symbols</option>${opts(syms)}</select><select id="fo" aria-label="Outcome filter"><option value="">Winners and losers</option><option value="w">Winners</option><option value="l">Losers</option></select></div><div id="tb">${tbl()}</div></div>`};
+function tbl(){const q=F.q.toLowerCase(),L=sorted().map(t=>({...t,...calc(t,S.settings)})).reverse().filter(t=>(!q||(t.sym+t.setup+t.notes).toLowerCase().includes(q))&&(!F.sym||t.sym==F.sym)&&(!F.o||(F.o=='w'?t.net>0:t.net<=0)));
+ return '<div class="scroll"><table><tr><th>Date</th><th>Symbol</th><th>Side</th><th>Entry</th><th>Exit</th><th>Net P&amp;L</th><th>R</th><th>Setup</th><th>Grade</th><th></th></tr>'+L.slice(0,F.lim).map(t=>`<tr><td class="n">${esc(t.time.slice(0,16).replace('T',' '))}</td><td>${esc(t.sym)}</td><td>${t.side}</td><td class="n">${t.entry}</td><td class="n">${t.exit}</td><td class="n ${cls(t.net)}">${money(t.net)}</td><td class="n">${t.r.toFixed(2)}</td><td>${esc(t.setup)}</td><td>${esc(t.grade)}</td><td>${pend==t.id?`<button class="d" data-a="yes" data-id="${t.id}">Confirm delete</button> <button data-a="no">Cancel</button>`:`<button data-a="edit" data-id="${t.id}">Edit</button> <button data-a="del" data-id="${t.id}">Delete</button>`}</td></tr>`).join('')+'</table></div>'+(L.length>F.lim?`<p><button data-a="more">Show more (${L.length-F.lim})</button></p>`:'')+(L.length?'':'<p class="k">No trades match.</p>')}
+V.analytics=()=>{const k=stats(),T=k.T,hr=Array(24).fill(0),wd=Array(7).fill(0),bins=[-3,-2,-1,0,1,2,3,4],hc=bins.map(()=>0);
+ T.forEach(t=>{const d=new Date(t.time);hr[d.getHours()]+=t.net;wd[(d.getDay()+6)%7]+=t.net;hc[Math.max(0,Math.min(7,Math.floor(t.r)+3))]++});
+ const sess=t=>{const h=new Date(t.time).getUTCHours();return h<7?'Asia':h<12?'London':h<21?'New York':'Off-hours'},P=(h,b)=>`<div class="card"><h2>${h}</h2>${b}</div>`;
+ const mk=T.reduce((a,t)=>a+(t.eo=='maker'),0),mx=T.reduce((a,t)=>a+(t.xo=='maker'),0),s=S.settings,sv=T.reduce((a,t)=>a+(t.eo=='taker'?t.entry*t.qty:0)*(s.taker-s.maker)/100+(t.xo=='taker'?t.exit*t.qty:0)*(s.taker-s.maker)/100,0),bw=[...T].sort((a,b)=>b.net-a.net),ls=t=>`<tr><td>${esc(t.sym)} ${t.side}</td><td class="n">${t.time.slice(0,10)}</td><td class="n ${cls(t.net)}">${money(t.net)}</td><td class="n">${t.r.toFixed(2)}R</td></tr>`;
+ return banner()+`<div class="grid">${P('Net P&amp;L by hour',bars([...Array(24).keys()].map(String),hr))}${P('Net P&amp;L by weekday',bars(['Mon','Tue','Wed','Thu','Fri','Sat','Sun'],wd))}${P('R multiples',bars(bins.map(b=>b+'R'),hc,bins))}</div>
+ <div class="grid">${P('By session (UTC)',tblG(T,sess))}${P('By symbol',tblG(T,t=>t.sym))}${P('By setup',tblG(T,t=>t.setup||'(none)'))}${P('By emotion',tblG(T,t=>t.emo))}${P('By mistake',tblG(T,t=>t.mis))}${P('Long vs short',tblG(T,t=>t.side))}${P('By grade',tblG(T,t=>t.grade))}
+ ${P('Fees',`<p class="num">Gross ${money(k.gross)}<br>Fees ${money(-k.fees)}<br>Net ${money(k.net)}<br>Avg fee/trade ${money(k.n?k.fees/k.n:0)}<br>Maker entries ${k.n?(mk/k.n*100).toFixed(0):0}% · Maker exits ${k.n?(mx/k.n*100).toFixed(0):0}%</p><p class="k">Maker orders cost ${s.maker}% vs ${s.taker}% taker per leg; making every leg maker would have saved ${money(sv)}.</p>`)}
+</div>`};
+V.tools=()=>{const s=S.settings,td=dk(new Date()),ck=S.checks[td]||[],L={bal:'Starting balance',risk:'Risk per trade %',lev:'Max leverage',maker:'Maker fee %',taker:'Taker fee %',dl:'Daily loss limit %',dd:'Max drawdown %',pt:'Profit target %'},cin=(id,l,v)=>fld(id,l,`<input id="c_${id}" type="number" step="any" inputmode="decimal" value="${v}">`);
+ return `<div class="grid"><div class="card"><h2>Settings</h2><div class="form">${Object.keys(L).map(x=>fld(x,L[x],`<input id="s_${x}" type="number" step="any" inputmode="decimal" value="${s[x]}">`)).join('')}</div><p class="k">The daily loss, drawdown and profit target values are placeholders. Set them to your firm's real rules.</p></div>
+ <div class="card"><h2>Position size</h2><div class="form">${cin('bal','Balance',s.bal)}${cin('rp','Risk %',s.risk)}${cin('e','Entry','')}${cin('s','Stop','')}${cin('t','Target (optional)','')}${cin('ml','Max leverage',s.lev)}${fld('eo','Entry order',`<select id="c_eo"><option>taker</option><option>maker</option></select>`)}${fld('xo','Stop exit order',`<select id="c_xo"><option>taker</option><option>maker</option></select>`)}</div><div id="co" style="margin-top:10px"></div></div></div>
+ <div class="grid"><div class="card"><h2>Checklist · ${td}</h2>${CHK.map((c,i)=>`<label class="row" style="display:flex;color:var(--ink)"><input type="checkbox" style="width:auto" data-chk="${i}"${ck.includes(i)?' checked':''}> ${c}</label>`).join('')}<span id="sc" class="chip on">${ck.length}/6</span></div>
+ <div class="card"><h2>Plan for the day</h2><textarea id="plan" rows="6" aria-label="Plan for the day">${esc(S.plans[td]||'')}</textarea></div></div>
+ <div class="card"><h2>Import and export</h2><div class="row"><button data-a="csv">Export CSV</button><button data-a="impc">Import CSV</button><button data-a="bak">Export backup</button><button data-a="resb">Restore backup</button></div><input type="file" id="fi" accept=".csv,.json" hidden><div id="im" class="msg ${toolMsg?'ok':''}" ${toolMsg?'':'hidden'} style="margin-top:8px">${esc(toolMsg)}</div>
+ <p class="k">Your trades are stored in this browser on this device only. Use Export backup regularly. Clearing browser data deletes them.</p></div>`};
+/* ---------- handlers ---------- */
+const FIELDS=['time','sym','side','entry','stop','exit','qty','eo','xo','setup','emo','mis','grade','notes'];
+function getForm(){const v=i=>$('#f_'+i).value,n=i=>parseFloat(v(i));return{time:v('time'),sym:v('sym').trim().toUpperCase(),side:v('side'),entry:n('entry'),stop:n('stop'),exit:n('exit'),qty:n('qty'),eo:v('eo'),xo:v('xo'),setup:v('setup').trim(),emo:v('emo'),mis:v('mis'),grade:v('grade'),notes:v('notes').trim()}}
+function fill(t){FIELDS.forEach(f=>{const e=$('#f_'+f);if(e&&t[f]!==undefined)e.value=t[f]})}
+function preview(){const t=getForm(),p=$('#pv');if(!(t.entry>0&&t.stop>0&&t.exit>0&&t.qty>0)){p.innerHTML='<span class="k">Enter prices and quantity for a live preview</span>';return}
+ const c=calc(t,S.settings),b=(a,v,cl='')=>`<div><div class="k">${a}</div><div class="v ${cl}" style="font-size:17px">${v}</div></div>`;p.innerHTML=b('Net',money(c.net),cls(c.net))+b('R',c.r.toFixed(2),cls(c.r))+b('Fees',money(c.fees))+b('Risk',money(c.risk)+' ('+c.riskPct.toFixed(2)+'%)')+b('Notional',money(c.notional))+b('Leverage',c.lev.toFixed(2)+'x',c.lev>S.settings.lev?'a':'')+(c.lev>S.settings.lev?`<span class="a">Leverage exceeds your ${S.settings.lev}x cap</span>`:'')}
+function calcTool(){const g=i=>parseFloat($('#c_'+i).value),o=$('#co'),i={bal:g('bal'),rp:g('rp'),e:g('e'),st:g('s'),tg:g('t')||0,ml:g('ml'),eo:$('#c_eo').value,xo:$('#c_xo').value};
+ if(!(i.bal>0&&i.rp>0&&i.e>0&&i.st>0&&i.e!=i.st&&i.ml>0)){o.innerHTML='<span class="k">Enter balance, risk, entry and stop.</span>';return}
+ const r=sizing(i,S.settings),row=(a,b)=>`<tr><td>${a}</td><td class="n">${b}</td></tr>`;window._pre={side:r.side.toLowerCase(),entry:i.e,stop:i.st,qty:+r.q.toPrecision(4),exit:i.tg||''};
+ o.innerHTML=(r.red?`<div class="msg">Leverage cap reached: size reduced from ${r.raw.toPrecision(4)} to ${r.q.toPrecision(4)}.</div>`:'')+'<div class="scroll"><table>'+row('Side',r.side)+row('Quantity',r.q.toPrecision(5))+row('Notional',money(r.notional))+row('Leverage used',r.lev.toFixed(2)+'x')+row('Max loss at stop (with fees)',money(r.maxLoss))+row('Stop distance',r.dist.toFixed(3)+'%')+row('Round-trip fees at stop',money(r.fees))+row('Breakeven price',r.be.toPrecision(7))+row('1R / 2R / 3R targets',r.t.map(x=>x.toPrecision(7)).join(' / '))+(r.rr?row('R:R of your target',r.rr.toFixed(2)):'')+'</table></div><button class="p" data-a="use">Use in journal</button>'}
+const B={};
+B.dashboard=()=>{const sv=$('#eq');if(!sv)return;const p=JSON.parse(sv.dataset.p),tip=$('#tip'),dot=$('#dot');sv.onpointermove=ev=>{const r=sv.getBoundingClientRect(),i=Math.max(0,Math.min(p.length-1,Math.round((ev.clientX-r.left)/r.width*(p.length-1)))),q=p[i];dot.setAttribute('cx',q[0]);dot.setAttribute('cy',q[1]);dot.style.display='';tip.textContent=q[2]};sv.onpointerleave=()=>dot.style.display='none'};
+B.journal=()=>{fill({time:nowL(),grade:'B'});if(window._pre){fill(window._pre);window._pre=null}preview()};
+B.tools=()=>{calcTool()};
+function render(){tab=['dashboard','journal','analytics','tools'].includes(location.hash.slice(1))?location.hash.slice(1):'dashboard';$$('.tab').forEach(a=>a.setAttribute('aria-current',a.hash=='#'+tab?'page':'false'));$('#main').innerHTML=V[tab]();B[tab]&&B[tab]()}
+function dl(name,txt,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([txt],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
+const H=['time','symbol','side','entry','stop','exit','qty','entry_order','exit_order','setup','emotion','mistake','grade','notes','net_pnl','fees','r'],qt=v=>{v=String(v??'');return/[",\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+const toCSV=()=>[H.join(',')].concat(sorted().map(t=>{const c=calc(t,S.settings);return[t.time,t.sym,t.side,t.entry,t.stop,t.exit,t.qty,t.eo,t.xo,t.setup,t.emo,t.mis,t.grade,t.notes,c.net.toFixed(2),c.fees.toFixed(2),c.r.toFixed(2)].map(qt).join(',')})).join('\n');
+function parseCSV(x){const R=[];let r=[],f='',q=false;for(let i=0;i<x.length;i++){const c=x[i];if(q){if(c=='"'){if(x[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"')q=true;else if(c==',')r.push(f),f='';else if(c=='\n'||c=='\r'){if(c=='\r'&&x[i+1]=='\n')i++;r.push(f);R.push(r);r=[];f=''}else f+=c}if(f||r.length){r.push(f);R.push(r)}return R.filter(r=>r.some(c=>c.trim()))}
+function importCSV(txt){const R=parseCSV(txt),h=(R.shift()||[]).map(x=>x.trim().toLowerCase()),ix=k=>h.indexOf(k);if(ix('entry')<0||ix('symbol')<0||ix('time')<0)return'Not recognised: the header must match the exported CSV columns.';
+ const add=[],bad=[];R.forEach((r,n)=>{const g=k=>(r[ix(k)]||'').trim(),t={id:uid(),time:g('time').replace(' ','T').slice(0,16),sym:g('symbol').toUpperCase(),side:g('side').toLowerCase(),entry:+g('entry'),stop:+g('stop'),exit:+g('exit'),qty:+g('qty'),eo:g('entry_order')=='maker'?'maker':'taker',xo:g('exit_order')=='maker'?'maker':'taker',setup:g('setup'),emo:g('emotion')||'Calm',mis:g('mistake')||'None',grade:g('grade')||'C',notes:g('notes')},e=['long','short'].includes(t.side)?validate(t):['side must be long or short'];e.length?bad.push('row '+(n+2)+': '+e[0]):add.push(t)});
+ if(add.length){S.trades=S.trades.filter(t=>!t.ex).concat(add);save()}return`Read ${R.length} rows: ${add.length} imported, ${bad.length} skipped.`+(bad.length?' '+bad.slice(0,4).join('; ')+'.':'')}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,id=b.dataset.id;
+ if(a=='clr'){S.trades=S.trades.filter(t=>!t.ex);save();render()}
+ else if(a=='save'){const t=getForm(),er=validate(t),m=$('#jm');if(er.length){m.className='msg bad';m.textContent='Cannot save: '+er.join('; ')+'.';m.hidden=false;return}
+  if(edit)S.trades=S.trades.map(x=>x.id==edit?{...t,id:edit}:x);else S.trades=S.trades.filter(x=>!x.ex).concat({...t,id:uid()});edit=null;save();render()}
+ else if(a=='reset'){edit=null;render()}
+ else if(a=='edit'){edit=id;fill(S.trades.find(t=>t.id==id));$('#sv').textContent='Update trade';preview();$('#f_time').scrollIntoView({block:'center'})}
+ else if(a=='del'){pend=id;$('#tb').innerHTML=tbl()}else if(a=='no'){pend=null;$('#tb').innerHTML=tbl()}
+ else if(a=='yes'){S.trades=S.trades.filter(t=>t.id!=id);pend=null;save();$('#tb').innerHTML=tbl()}
+ else if(a=='more'){F.lim+=15;$('#tb').innerHTML=tbl()}
+ else if(a=='use'){location.hash='#journal'}
+ else if(a=='csv')dl('trades.csv',toCSV(),'text/csv')
+ else if(a=='bak')dl('journal-backup.json',JSON.stringify(S),'application/json')
+ else if(a=='impc'||a=='resb'){const f=$('#fi');f.dataset.mode=a;f.value='';f.click()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.id=='fi'&&t.files[0]){const rd=new FileReader(),m=t.dataset.mode;rd.onload=()=>{try{if(m=='impc')toolMsg=importCSV(String(rd.result));else{const j=JSON.parse(rd.result);if(!Array.isArray(j.trades))throw 0;S={...S,...j,settings:{...DEF,...j.settings}};save();toolMsg='Backup restored: '+S.trades.length+' trades.'}}catch(x){toolMsg='That file could not be read.'}render()};rd.readAsText(t.files[0])}
+ else if(t.dataset.chk!==undefined){const d=dk(new Date()),s=new Set(S.checks[d]||[]);t.checked?s.add(+t.dataset.chk):s.delete(+t.dataset.chk);S.checks[d]=[...s];save();$('#sc').textContent=s.size+'/6'}});
+document.addEventListener('input',e=>{const t=e.target,i=t.id||'';if(i.startsWith('f_'))preview();else if(i.startsWith('c_'))calcTool();
+ else if(i.startsWith('s_')){const v=parseFloat(t.value);if(!isNaN(v)&&v>=0){S.settings[i.slice(2)]=v;save()}}
+ else if(i=='plan'){S.plans[dk(new Date())]=t.value;save()}
+ else if(i=='q'||i=='fs'||i=='fo'){F.q=$('#q').value;F.sym=$('#fs').value;F.o=$('#fo').value;F.lim=15;$('#tb').innerHTML=tbl()}});
+/* ---------- sessions clock ---------- */
+const Z=[['Tokyo','Asia/Tokyo',540,930],['London','Europe/London',480,990],['New York','America/New_York',570,960]];
+function clocks(){$('#clk').innerHTML=Z.map(([n,z,o,c])=>{const p={};new Intl.DateTimeFormat('en-GB',{timeZone:z,weekday:'short',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).forEach(x=>p[x.type]=x.value);const m=+p.hour*60+ +p.minute,op=!['Sat','Sun'].includes(p.weekday)&&m>=o&&m<c;return`<span class="chip ${op?'on':''}"><b>${n}</b> <span class="num">${p.hour}:${p.minute}</span> ${op?'open':'closed'}</span>`}).join('')}
+/* ---------- boot ---------- */
+load();document.documentElement.dataset.theme=S.theme;$('#theme').value=S.theme;$('#note').hidden=storeOK;
+$('#theme').onchange=e=>{S.theme=e.target.value;document.documentElement.dataset.theme=S.theme;save();render()};
+addEventListener('hashchange',render);clocks();setInterval(clocks,1000);render();
+</script></body></html>
